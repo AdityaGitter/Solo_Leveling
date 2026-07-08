@@ -27,12 +27,16 @@ export function Sidebar({ activeView, onNavigate, sidebarOpen, toggleSidebar, cl
         }`}
       >
         <div className="flex items-center gap-3 rounded-2xl border border-cyan-400/20 bg-slate-900/70 p-3 shadow-[0_0_35px_rgba(34,211,238,0.12)]">
-          <div className="rounded-full border border-cyan-400/30 bg-cyan-500/10 p-2 text-cyan-300">
-            <Shield size={20} />
+          <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-cyan-400/30 bg-slate-950">
+            {profile?.picture ? (
+              <img src={profile.picture} alt="Player avatar" className="h-full w-full object-cover" />
+            ) : (
+              <Shield size={20} className="text-cyan-300" />
+            )}
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-[0.4em] text-cyan-400">System</p>
-            <p className="text-sm font-semibold text-slate-100">Aether Core</p>
+            <p className="text-[10px] uppercase tracking-[0.4em] text-cyan-400">Player</p>
+            <p className="text-sm font-semibold text-slate-100">{profile?.name || 'Player'}</p>
           </div>
         </div>
 

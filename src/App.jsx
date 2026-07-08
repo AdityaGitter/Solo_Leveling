@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, ArrowRight, Award, CheckCircle2, PlusCircle, Sparkles, Sword, Trash2, UserCog } from 'lucide-react'
+import { Activity, ArrowRight, Award, CheckCircle2, Crown, Flame, PlusCircle, Shield, Sparkles, Star, Sword, Trash2, UserCog } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { QuestCard } from './components/QuestCard'
 
@@ -48,6 +48,18 @@ const starterQuests = [
   },
 ]
 
+const profilePics = Object.entries(
+  import.meta.glob('./assets/Profile_pic/*.{svg,png,jpg,jpeg}', {
+    eager: true,
+    as: 'url',
+  }),
+)
+  .map(([path, url]) => ({
+    name: path.split('/').pop(),
+    url,
+  }))
+  .sort((a, b) => a.name.localeCompare(b.name))
+
 const initialProfile = {
   name: 'Player',
   rank: 'E',
@@ -58,6 +70,7 @@ const initialProfile = {
   totalCreated: starterQuests.length,
   lastActiveDate: new Date().toISOString().slice(0, 10),
   achievements: [],
+  picture: profilePics[0]?.url ?? '',
 }
 
 const STORAGE_KEY = 'solo-leveling-save-v1'
@@ -75,11 +88,22 @@ function rankForLevel(level) {
 }
 
 const achievementRules = [
-  { id: 'initiate', title: 'System Initiate', description: 'Complete your first quest.', criteria: (profile) => profile.totalCompleted >= 1 },
-  { id: 'adventurer', title: 'Adventurer', description: 'Complete 10 quests.', criteria: (profile) => profile.totalCompleted >= 10 },
-  { id: 'disciple', title: 'Disciple', description: 'Reach level 5.', criteria: (profile) => profile.level >= 5 },
-  { id: 'veteran', title: 'Veteran', description: 'Reach level 10.', criteria: (profile) => profile.level >= 10 },
-  { id: 'streak', title: 'Unbroken Chain', description: 'Maintain a 7-day level streak.', criteria: (profile) => profile.streak >= 7 },
+  { id: 'initiate', title: 'System Initiate', description: 'Complete your first quest.', criteria: (profile) => profile.totalCompleted >= 1, icon: Sparkles },
+  { id: 'adventurer', title: 'Adventurer', description: 'Complete 10 quests.', criteria: (profile) => profile.totalCompleted >= 10, icon: Shield },
+  { id: 'disciple', title: 'Disciple', description: 'Reach level 5.', criteria: (profile) => profile.level >= 5, icon: Award },
+  { id: 'veteran', title: 'Veteran', description: 'Reach level 10.', criteria: (profile) => profile.level >= 10, icon: Crown },
+  { id: 'streak', title: 'Unbroken Chain', description: 'Maintain a 7-day level streak.', criteria: (profile) => profile.streak >= 7, icon: Star },
+]
+
+const milestoneRules = [
+  { id: '1-day', title: '1 Day Flow', subtitle: 'First day completed', threshold: 1, icon: ArrowRight, gradient: 'from-cyan-400 via-sky-500 to-fuchsia-500' },
+  { id: '3-day', title: '3 Day Ascend', subtitle: 'Three-day streak', threshold: 3, icon: Sparkles, gradient: 'from-slate-400 via-cyan-400 to-sky-500' },
+  { id: '7-day', title: '7 Day Shadow', subtitle: 'One-week chain', threshold: 7, icon: Shield, gradient: 'from-fuchsia-500 via-violet-500 to-cyan-400' },
+  { id: '15-day', title: '15 Day Eclipse', subtitle: 'Half-month mastery', threshold: 15, icon: Crown, gradient: 'from-emerald-400 via-cyan-500 to-slate-400' },
+  { id: '30-day', title: '30 Day Legend', subtitle: 'Month-long dominance', threshold: 30, icon: Star, gradient: 'from-amber-400 via-orange-500 to-rose-500' },
+  { id: '3-month', title: '3 Month Conqueror', subtitle: '90-day streak', threshold: 90, icon: Flame, gradient: 'from-violet-500 via-purple-500 to-fuchsia-500' },
+  { id: '6-month', title: '6 Month Ascendant', subtitle: '180-day mastery', threshold: 180, icon: Crown, gradient: 'from-sky-500 via-cyan-400 to-emerald-400' },
+  { id: '1-year', title: '1 Year Sovereign', subtitle: '365-day legend', threshold: 365, icon: Star, gradient: 'from-amber-400 via-orange-500 to-red-500' },
 ]
 
 function buildInitialState() {
@@ -259,6 +283,10 @@ function App() {
     setProfile((current) => ({ ...current, name: nameDraft }))
   }
 
+  const handlePictureChange = (picture) => {
+    setProfile((current) => ({ ...current, picture }))
+  }
+
   const handleResetData = () => {
     localStorage.removeItem(STORAGE_KEY)
     window.location.reload()
@@ -435,17 +463,46 @@ function App() {
               <p className="mt-3 text-sm text-slate-400">Unlock milestones by earning XP, keeping streaks, and completing quests.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {achievementCards.map((achievement) => (
-                <div key={achievement.id} className={`rounded-3xl border p-6 ${achievement.unlocked ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' : 'border-slate-800 bg-slate-950/70 text-slate-300'}`}>
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-semibold">{achievement.title}</p>
-                      <p className="mt-2 text-sm text-slate-400">{achievement.description}</p>
+              {achievementCards.map((achievement) => {
+                const Icon = achievement.icon
+                return (
+                  <div key={achievement.id} className={`rounded-3xl border p-6 ${achievement.unlocked ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' : 'border-slate-800 bg-slate-950/70 text-slate-300'}`}>
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-semibold">{achievement.title}</p>
+                        <p className="mt-2 text-sm text-slate-400">{achievement.description}</p>
+                      </div>
+                      <Icon size={24} className={achievement.unlocked ? 'text-emerald-300' : 'text-slate-500'} />
                     </div>
-                    {achievement.unlocked ? <CheckCircle2 size={24} className="text-emerald-300" /> : <Award size={24} className="text-slate-500" />}
                   </div>
-                </div>
-              ))}
+                )
+              })}
+            </div>
+
+            <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
+              <p className="text-[10px] uppercase tracking-[0.35em] text-cyan-400">Streak milestones</p>
+              <h2 className="mt-2 text-2xl font-semibold text-white">Decorative power tiers</h2>
+              <p className="mt-3 text-sm text-slate-400">Reach completion streaks and unlock visual tier badges aligned to your power progression.</p>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+              {milestoneRules.map((milestone) => {
+                const Icon = milestone.icon
+                const unlocked = profile.streak >= milestone.threshold
+                return (
+                  <div key={milestone.id} className={`rounded-3xl border p-5 shadow-[0_0_25px_rgba(56,189,248,0.12)] transition ${unlocked ? 'border-cyan-400/30 bg-slate-900/80 text-cyan-100' : 'border-slate-800 bg-slate-950/70 text-slate-400'}`}>
+                    <div className={`mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br ${milestone.gradient} text-white shadow-[0_0_30px_rgba(14,165,233,0.25)]`}>
+                      <Icon size={28} />
+                    </div>
+                    <p className="text-sm uppercase tracking-[0.35em] text-slate-400">{milestone.subtitle}</p>
+                    <p className="mt-3 text-lg font-semibold text-white">{milestone.title}</p>
+                    <div className="mt-4 flex items-center justify-between text-sm text-slate-300">
+                      <span>{milestone.threshold}d</span>
+                      <span className={`${unlocked ? 'text-emerald-300' : 'text-slate-500'}`}>{unlocked ? 'Unlocked' : 'Locked'}</span>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           </div>
         )
@@ -510,6 +567,30 @@ function App() {
                 </div>
               </div>
               <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6">
+                <label className="text-sm text-slate-400">Profile avatar</label>
+                <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <div className="h-20 w-20 overflow-hidden rounded-full border border-cyan-400/20 bg-slate-900">
+                    {profile.picture ? (
+                      <img src={profile.picture} alt="Selected profile" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-slate-800 text-xs uppercase tracking-[0.35em] text-slate-400">None</div>
+                    )}
+                  </div>
+                  <select
+                    value={profile.picture}
+                    onChange={(event) => handlePictureChange(event.target.value)}
+                    className="w-full rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-100 outline-none"
+                  >
+                    {profilePics.map((pic) => (
+                      <option key={pic.name} value={pic.url}>
+                        {pic.name.replace(/\.(svg|png|jpe?g)$/, '')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="mt-3 text-sm text-slate-400">Choose a profile picture from the Profile_pic folder to display on the home page.</p>
+              </div>
+              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6">
                 <p className="text-sm text-slate-400">Danger zone</p>
                 <button type="button" onClick={handleResetData} className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 transition hover:bg-rose-500/15">
                   <Trash2 size={16} />
@@ -525,8 +606,8 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.18),_transparent_30%),linear-gradient(135deg,_#020617_0%,_#030712_45%,_#020617_100%)] text-slate-200">
-      <div className="mx-auto flex min-h-screen max-w-7xl flex-col md:flex-row">
+    <div className="min-h-screen w-full bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.18),_transparent_30%),linear-gradient(135deg,_#020617_0%,_#030712_45%,_#020617_100%)] text-slate-200">
+      <div className="flex min-h-screen w-full flex-col md:flex-row">
         <Sidebar
           activeView={activeView}
           onNavigate={setActiveView}
@@ -537,27 +618,57 @@ function App() {
           stats={stats}
         />
 
-        <main className="flex-1 p-4 pb-12 md:p-8">
+        <main className="flex-1 px-4 pb-12 md:px-10 md:pb-12 md:ml-72">
           <div className="rounded-[2rem] border border-cyan-400/20 bg-slate-950/70 p-4 shadow-[0_0_80px_rgba(34,211,238,0.08)] backdrop-blur-xl md:p-8">
-            <header className="rounded-[1.6rem] border border-cyan-400/20 bg-gradient-to-br from-slate-900/80 to-slate-950/90 p-6 md:p-8">
-              <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.45em] text-cyan-400">System Online</p>
-                  <h1 className={`text-3xl font-semibold text-white md:text-5xl ${booted ? 'opacity-100' : 'opacity-0'}`}>
-                    Welcome back, {profile.name}.
-                  </h1>
-                  <p className="mt-3 max-w-2xl text-sm text-slate-400 md:text-base">
-                    Your daily quests are active. Keep your streaks steady and your XP rising.
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-fuchsia-500/20 bg-fuchsia-500/10 px-4 py-3 text-sm text-fuchsia-200">
-                  <div className="flex items-center gap-2">
-                    <Sparkles size={16} />
-                    <span>Current date: {new Date().toLocaleDateString()}</span>
+            {activeView === 'dashboard' && (
+              <>
+                <header className="rounded-[1.6rem] border border-cyan-400/20 bg-gradient-to-br from-slate-900/80 to-slate-950/90 p-8 md:p-10">
+                  <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+                    <div className="max-w-4xl">
+                      <p className="text-[10px] uppercase tracking-[0.45em] text-cyan-400">System Online</p>
+                      <h1 className={`text-4xl font-semibold text-white md:text-6xl ${booted ? 'opacity-100' : 'opacity-0'}`}>
+                        Welcome back, {profile.name}.
+                      </h1>
+                      <p className="mt-4 text-base text-slate-400 md:text-lg">
+                        Your daily quests are active. Keep your streaks steady and your XP rising.
+                      </p>
+                    </div>
+                    <div className="rounded-3xl border border-fuchsia-500/20 bg-fuchsia-500/10 px-6 py-4 text-sm text-fuchsia-200">
+                      <div className="flex items-center gap-3">
+                        <Sparkles size={18} />
+                        <span>Current date: {new Date().toLocaleDateString()}</span>
+                      </div>
+                    </div>
+                  </div>
+                </header>
+
+                <div className="mt-6 overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-slate-900/70 p-5 shadow-[0_0_60px_rgba(14,165,233,0.16)]">
+                  <div className="relative flex flex-col gap-6 overflow-hidden rounded-[1.8rem] bg-slate-950/90 p-6 md:flex-row md:items-center md:justify-between">
+                    <div className="relative z-10 max-w-2xl">
+                      <p className="text-[10px] uppercase tracking-[0.45em] text-cyan-400">Main Character</p>
+                      <h2 className="mt-3 text-3xl font-semibold text-white md:text-4xl">Arcane Slayer</h2>
+                      <p className="mt-4 max-w-xl text-sm text-slate-400">
+                        The system’s chosen protagonist emerges in the mist—ready to conquer daily quests and ascend through hidden power tiers.
+                      </p>
+                      <div className="mt-6 flex flex-wrap gap-3">
+                        <span className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-4 py-2 text-xs uppercase tracking-[0.35em] text-cyan-200">Quest-ready</span>
+                        <span className="rounded-full border border-fuchsia-500/20 bg-fuchsia-500/10 px-4 py-2 text-xs uppercase tracking-[0.35em] text-fuchsia-200">System bonded</span>
+                      </div>
+                    </div>
+                    <div className="relative h-72 w-full overflow-hidden rounded-[1.6rem] border border-cyan-400/20 bg-gradient-to-br from-slate-950/80 to-slate-900/100 p-4 shadow-[0_0_45px_rgba(56,189,248,0.16)] md:h-80 md:w-[420px]">
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.18),transparent_25%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,0.16),transparent_30%)]" />
+                      {profile.picture ? (
+                        <img src={profile.picture} alt="Selected profile" className="relative h-full w-full rounded-[1.6rem] object-cover" />
+                      ) : (
+                        <div className="relative flex h-full w-full items-center justify-center rounded-[1.6rem] bg-slate-900 text-sm text-slate-400">
+                          No profile image selected
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </header>
+              </>
+            )}
 
             <section className="mt-8">{menuContent()}</section>
           </div>
