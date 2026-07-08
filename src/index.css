@@ -37,3 +37,34 @@ select {
 #root {
   min-height: 100vh;
 }
+
+/* Saitama (One Punch Man) theme helpers */
+.saitama-bg {
+  background: linear-gradient(180deg, #fff3bf 0%, #ffd43b 35%, #ffd43b 100%);
+}
+
+.saitama-text,
+.saitama-text * {
+  color: #0b0b0b !important;
+}
+
+.saitama-accent {
+  color: #e11d48 !important; /* strong red accent */
+}
+
+.saitama-accent-bg {
+  background-color: #e11d48 !important; /* red */
+  color: #fff !important;
+}
+
+.saitama-btn {
+  background: #ffd43b; /* yellow */
+  color: #0b0b0b;
+  border: 1px solid #0b0b0b;
+}
+
+/* Ensure important headline visibility on the yellow background */
+.saitama-text h1,
+.saitama-text h2 {
+  color: #0b0b0b !important;
+}

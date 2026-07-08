@@ -6,12 +6,12 @@ import { QuestCard } from './components/QuestCard'
 const starterQuests = [
   {
     id: crypto.randomUUID(),
-    title: 'Solve 3 DSA problems',
-    description: 'Sharpen your blade with focused algorithmic drills.',
+    title: '100 push-ups, sit-ups, squats',
+    description: 'Train like a hero who never misses a day.',
     difficulty: 'Hard',
     xp: 120,
     penalty: 25,
-    target: 3,
+    target: 1,
     progress: 0,
     completed: false,
     createdAt: new Date().toISOString(),
@@ -20,8 +20,8 @@ const starterQuests = [
   },
   {
     id: crypto.randomUUID(),
-    title: 'Study development for 2 hours',
-    description: 'Advance your craft through disciplined training.',
+    title: 'Patrol the city for 2 hours',
+    description: 'Keep the streets safe from monsters and villains.',
     difficulty: 'Medium',
     xp: 90,
     penalty: 15,
@@ -34,8 +34,8 @@ const starterQuests = [
   },
   {
     id: crypto.randomUUID(),
-    title: 'Exercise for 30 minutes',
-    description: 'Keep your body ready for the long ascent.',
+    title: 'Eat meat and vegetables',
+    description: 'Refuel the body after a brutal hero workout.',
     difficulty: 'Easy',
     xp: 60,
     penalty: 10,
@@ -51,7 +51,8 @@ const starterQuests = [
 const profilePics = Object.entries(
   import.meta.glob('./assets/Profile_pic/*.{svg,png,jpg,jpeg}', {
     eager: true,
-    as: 'url',
+    query: '?url',
+    import: 'default',
   }),
 )
   .map(([path, url]) => ({
@@ -60,51 +61,80 @@ const profilePics = Object.entries(
   }))
   .sort((a, b) => a.name.localeCompare(b.name))
 
+const STORAGE_KEY = 'one-punch-man-save-v1'
+
 const initialProfile = {
-  name: 'Player',
-  rank: 'E',
+  name: 'Saitama',
+  picture: '',
+  xp: 250,
   level: 1,
-  xp: 0,
+  rank: 'C-Class',
   streak: 0,
   totalCompleted: 0,
   totalCreated: starterQuests.length,
-  lastActiveDate: new Date().toISOString().slice(0, 10),
   achievements: [],
-  picture: profilePics[0]?.url ?? '',
-}
-
-const STORAGE_KEY = 'solo-leveling-save-v1'
-
-function calculateLevel(xp) {
-  return Math.floor(xp / 250) + 1
-}
-
-function rankForLevel(level) {
-  if (level >= 12) return 'S'
-  if (level >= 9) return 'A'
-  if (level >= 6) return 'B'
-  if (level >= 3) return 'C'
-  return 'E'
+  lastActiveDate: new Date().toISOString().slice(0, 10),
 }
 
 const achievementRules = [
-  { id: 'initiate', title: 'System Initiate', description: 'Complete your first quest.', criteria: (profile) => profile.totalCompleted >= 1, icon: Sparkles },
-  { id: 'adventurer', title: 'Adventurer', description: 'Complete 10 quests.', criteria: (profile) => profile.totalCompleted >= 10, icon: Shield },
-  { id: 'disciple', title: 'Disciple', description: 'Reach level 5.', criteria: (profile) => profile.level >= 5, icon: Award },
-  { id: 'veteran', title: 'Veteran', description: 'Reach level 10.', criteria: (profile) => profile.level >= 10, icon: Crown },
-  { id: 'streak', title: 'Unbroken Chain', description: 'Maintain a 7-day level streak.', criteria: (profile) => profile.streak >= 7, icon: Star },
+  {
+    id: 'first-punch',
+    title: 'First Punch',
+    description: 'Complete your first hero mission.',
+    criteria: (profile) => profile.totalCompleted >= 1,
+    icon: CheckCircle2,
+  },
+  {
+    id: 'streak-3',
+    title: '3-Day Streak',
+    description: 'Complete hero missions 3 days in a row.',
+    criteria: (profile) => profile.streak >= 3,
+    icon: Sparkles,
+  },
+  {
+    id: 'veteran',
+    title: 'Hero Veteran',
+    description: 'Complete 50 missions.',
+    criteria: (profile) => profile.totalCompleted >= 50,
+    icon: Crown,
+  },
+  {
+    id: 'xp-1000',
+    title: 'Danger Level Dragon',
+    description: 'Earn 1,000 XP.',
+    criteria: (profile) => profile.xp >= 1000,
+    icon: Flame,
+  },
+  {
+    id: 's-class-ready',
+    title: 'S-Class Ready',
+    description: 'Reach level 10.',
+    criteria: (profile) => profile.level >= 10,
+    icon: Shield,
+  },
 ]
 
 const milestoneRules = [
-  { id: '1-day', title: '1 Day Flow', subtitle: 'First day completed', threshold: 1, icon: ArrowRight, gradient: 'from-cyan-400 via-sky-500 to-fuchsia-500' },
-  { id: '3-day', title: '3 Day Ascend', subtitle: 'Three-day streak', threshold: 3, icon: Sparkles, gradient: 'from-slate-400 via-cyan-400 to-sky-500' },
-  { id: '7-day', title: '7 Day Shadow', subtitle: 'One-week chain', threshold: 7, icon: Shield, gradient: 'from-fuchsia-500 via-violet-500 to-cyan-400' },
-  { id: '15-day', title: '15 Day Eclipse', subtitle: 'Half-month mastery', threshold: 15, icon: Crown, gradient: 'from-emerald-400 via-cyan-500 to-slate-400' },
-  { id: '30-day', title: '30 Day Legend', subtitle: 'Month-long dominance', threshold: 30, icon: Star, gradient: 'from-amber-400 via-orange-500 to-rose-500' },
-  { id: '3-month', title: '3 Month Conqueror', subtitle: '90-day streak', threshold: 90, icon: Flame, gradient: 'from-violet-500 via-purple-500 to-fuchsia-500' },
-  { id: '6-month', title: '6 Month Ascendant', subtitle: '180-day mastery', threshold: 180, icon: Crown, gradient: 'from-sky-500 via-cyan-400 to-emerald-400' },
-  { id: '1-year', title: '1 Year Sovereign', subtitle: '365-day legend', threshold: 365, icon: Star, gradient: 'from-amber-400 via-orange-500 to-red-500' },
+  { id: '1-day', title: '1-Day Hero', subtitle: 'First patrol complete', threshold: 1, icon: ArrowRight, gradient: 'from-amber-400 via-yellow-400 to-red-500' },
+  { id: '3-day', title: '3-Day Vigil', subtitle: 'Maintained vigil for three days', threshold: 3, icon: Sparkles, gradient: 'from-orange-400 via-amber-400 to-red-500' },
+  { id: '7-day', title: '7-Day S-Class', subtitle: 'One-week hero streak', threshold: 7, icon: Shield, gradient: 'from-red-500 via-orange-400 to-yellow-400' },
+  { id: '15-day', title: '15-Day Champion', subtitle: 'Half-month hero run', threshold: 15, icon: Crown, gradient: 'from-red-600 via-amber-400 to-slate-400' },
+  { id: '30-day', title: '30-Day Legend', subtitle: 'Month-long hero legend', threshold: 30, icon: Star, gradient: 'from-yellow-400 via-orange-500 to-red-500' },
+  { id: '3-month', title: '90-Day Titan', subtitle: '90-day hero mastery', threshold: 90, icon: Flame, gradient: 'from-red-500 via-purple-600 to-yellow-400' },
+  { id: '6-month', title: '180-Day Titan', subtitle: 'Half-year endurance', threshold: 180, icon: Crown, gradient: 'from-red-500 via-orange-400 to-yellow-400' },
+  { id: '1-year', title: 'Year of Justice', subtitle: '365 days of hero work', threshold: 365, icon: Star, gradient: 'from-yellow-400 via-orange-500 to-red-600' },
 ]
+
+function calculateLevel(xp) {
+  return Math.max(1, Math.floor(xp / 250) + 1)
+}
+
+function rankForLevel(level) {
+  if (level >= 20) return 'S-Class'
+  if (level >= 10) return 'A-Class'
+  if (level >= 5) return 'B-Class'
+  return 'C-Class'
+}
 
 function buildInitialState() {
   const saved = localStorage.getItem(STORAGE_KEY)
@@ -303,48 +333,48 @@ function App() {
         return (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-3xl border border-cyan-400/20 bg-slate-900/70 p-6">
-                <p className="text-sm uppercase tracking-[0.35em] text-slate-400">Current XP</p>
-                <p className="mt-3 text-3xl font-semibold text-white">{stats.totalXp}</p>
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <p className="text-sm uppercase tracking-[0.35em] text-slate-700">Current XP</p>
+                <p className="mt-3 text-3xl font-semibold text-black">{stats.totalXp}</p>
               </div>
-              <div className="rounded-3xl border border-cyan-400/20 bg-slate-900/70 p-6">
-                <p className="text-sm uppercase tracking-[0.35em] text-slate-400">Level</p>
-                <p className="mt-3 text-3xl font-semibold text-white">{stats.level}</p>
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <p className="text-sm uppercase tracking-[0.35em] text-slate-700">Level</p>
+                <p className="mt-3 text-3xl font-semibold text-black">{stats.level}</p>
               </div>
-              <div className="rounded-3xl border border-cyan-400/20 bg-slate-900/70 p-6">
-                <p className="text-sm uppercase tracking-[0.35em] text-slate-400">Completion Rate</p>
-                <p className="mt-3 text-3xl font-semibold text-white">{stats.completionRate}%</p>
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <p className="text-sm uppercase tracking-[0.35em] text-slate-700">Completion Rate</p>
+                <p className="mt-3 text-3xl font-semibold text-black">{stats.completionRate}%</p>
               </div>
-              <div className="rounded-3xl border border-cyan-400/20 bg-slate-900/70 p-6">
-                <p className="text-sm uppercase tracking-[0.35em] text-slate-400">Quest Streak</p>
-                <p className="mt-3 text-3xl font-semibold text-white">{profile.streak} days</p>
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <p className="text-sm uppercase tracking-[0.35em] text-slate-700">Quest Streak</p>
+                <p className="mt-3 text-3xl font-semibold text-black">{profile.streak} days</p>
               </div>
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
+              <div className="rounded-[1.6rem] border border-red-500/20 bg-yellow-50/90 p-6">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.35em] text-cyan-400">Quest summary</p>
-                    <h2 className="mt-2 text-xl font-semibold text-white">Today’s objective chain</h2>
+                    <p className="text-[10px] uppercase tracking-[0.35em] text-yellow-300">Mission summary</p>
+                    <h2 className="mt-2 text-xl font-semibold text-black">Today’s hero chain</h2>
                   </div>
-                  <div className="rounded-full border border-cyan-400/25 bg-cyan-500/10 px-3 py-1 text-sm text-cyan-200">{completedCount}/{quests.length}</div>
+                  <div className="rounded-full border border-yellow-400/25 bg-yellow-400/10 px-3 py-1 text-sm text-yellow-200">{completedCount}/{quests.length}</div>
                 </div>
-                <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-800">
-                  <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-500 to-fuchsia-500" style={{ width: `${completionRate}%` }} />
+                <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full rounded-full bg-linear-to-r from-yellow-400 via-orange-400 to-red-500" style={{ width: `${completionRate}%` }} />
                 </div>
-                <p className="mt-3 text-sm text-slate-400">Complete your daily quests to stock XP and avoid penalties.</p>
+                <p className="mt-3 text-sm text-slate-700">Clear your hero missions to gain XP and stay undefeated.</p>
               </div>
-              <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-                <div className="flex items-center gap-2 text-cyan-300">
+              <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
+                <div className="flex items-center gap-2 text-yellow-700">
                   <Award size={18} />
-                  <p className="text-[10px] uppercase tracking-[0.35em]">Recent achievements</p>
+                  <p className="text-[10px] uppercase tracking-[0.35em]">Recent ranks</p>
                 </div>
                 <div className="mt-5 space-y-3">
                   {achievementCards.slice(0, 3).map((achievement) => (
-                    <div key={achievement.id} className={`rounded-2xl border px-4 py-3 ${achievement.unlocked ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' : 'border-slate-800 bg-slate-950/70 text-slate-300'}`}>
+                    <div key={achievement.id} className={`rounded-2xl border px-4 py-3 ${achievement.unlocked ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' : 'border-black/10 bg-yellow-50/80 text-slate-700'}`}>
                       <p className="font-semibold">{achievement.title}</p>
-                      <p className="mt-1 text-sm text-slate-400">{achievement.description}</p>
+                      <p className="mt-1 text-sm text-slate-700">{achievement.description}</p>
                     </div>
                   ))}
                 </div>
@@ -355,22 +385,22 @@ function App() {
       case 'quests':
         return (
           <div className="space-y-6">
-            <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
+            <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.35em] text-cyan-400">Quest Journal</p>
-                  <h2 className="mt-2 text-2xl font-semibold text-white">Daily Quests</h2>
+                  <p className="text-[10px] uppercase tracking-[0.35em] text-red-400">Mission Control</p>
+                    <h2 className="mt-2 text-2xl font-semibold text-black">Hero Missions</h2>
                 </div>
                 <div className="text-sm text-slate-400">{new Date().toLocaleDateString()}</div>
               </div>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                  <p className="text-sm text-slate-400">Completed</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{completedCount}</p>
+                <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-5">
+                  <p className="text-sm text-slate-700">Completed</p>
+                  <p className="mt-2 text-3xl font-semibold text-black">{completedCount}</p>
                 </div>
-                <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                  <p className="text-sm text-slate-400">Daily completion</p>
-                  <p className="mt-2 text-3xl font-semibold text-white">{completionRate}%</p>
+                <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-5">
+                  <p className="text-sm text-slate-700">Daily completion</p>
+                  <p className="mt-2 text-3xl font-semibold text-black">{completionRate}%</p>
                 </div>
               </div>
             </div>
@@ -381,43 +411,43 @@ function App() {
                   <QuestCard key={quest.id} quest={quest} onToggle={handleQuestToggle} onDelete={handleQuestDelete} />
                 ))}
               </div>
-              <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-                <div className="flex items-center gap-2 text-cyan-300">
+              <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
+                <div className="flex items-center gap-2 text-yellow-700">
                   <PlusCircle size={18} />
-                  <p className="text-[10px] uppercase tracking-[0.35em]">Forge a new quest</p>
+                    <p className="text-[10px] uppercase tracking-[0.35em]">Log a new mission</p>
                 </div>
                 <form onSubmit={handleCreateQuest} className="mt-6 space-y-4">
                   <div>
-                    <label className="text-sm text-slate-400">Quest title</label>
+                    <label className="text-sm text-slate-700">Mission title</label>
                     <input
                       value={draft.title}
                       onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))}
-                      className="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none"
+                      className="mt-2 w-full rounded-2xl border border-black/10 bg-yellow-50/80 px-4 py-3 text-sm text-slate-800 outline-none"
                       placeholder="Protect the training hall"
                     />
                   </div>
                   <div>
-                    <label className="text-sm text-slate-400">Description</label>
+                    <label className="text-sm text-slate-700">Description</label>
                     <textarea
                       value={draft.description}
                       onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
-                      className="mt-2 min-h-[100px] w-full rounded-2xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none"
+                      className="mt-2 min-h-25 w-full rounded-2xl border border-black/10 bg-yellow-50/80 px-4 py-3 text-sm text-slate-800 outline-none"
                       placeholder="What must be completed today"
                     />
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <select value={draft.difficulty} onChange={(event) => setDraft((current) => ({ ...current, difficulty: event.target.value }))} className="rounded-2xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none">
+                    <select value={draft.difficulty} onChange={(event) => setDraft((current) => ({ ...current, difficulty: event.target.value }))} className="rounded-2xl border border-black/10 bg-yellow-50/80 px-4 py-3 text-sm text-slate-800 outline-none">
                       <option>Easy</option>
                       <option>Medium</option>
                       <option>Hard</option>
                     </select>
-                    <input value={draft.target} onChange={(event) => setDraft((current) => ({ ...current, target: Number(event.target.value) }))} type="number" min="1" className="rounded-2xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none" placeholder="Target" />
-                    <input value={draft.xp} onChange={(event) => setDraft((current) => ({ ...current, xp: Number(event.target.value) }))} type="number" min="10" className="rounded-2xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none" placeholder="XP reward" />
+                    <input value={draft.target} onChange={(event) => setDraft((current) => ({ ...current, target: Number(event.target.value) }))} type="number" min="1" className="rounded-2xl border border-black/10 bg-yellow-50/80 px-4 py-3 text-sm text-slate-800 outline-none" placeholder="Target" />
+                    <input value={draft.xp} onChange={(event) => setDraft((current) => ({ ...current, xp: Number(event.target.value) }))} type="number" min="10" className="rounded-2xl border border-black/10 bg-yellow-50/80 px-4 py-3 text-sm text-slate-800 outline-none" placeholder="XP reward" />
                   </div>
                   <div>
-                    <input value={draft.penalty} onChange={(event) => setDraft((current) => ({ ...current, penalty: Number(event.target.value) }))} type="number" min="5" className="w-full rounded-2xl border border-slate-700 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 outline-none" placeholder="Penalty for failure" />
+                    <input value={draft.penalty} onChange={(event) => setDraft((current) => ({ ...current, penalty: Number(event.target.value) }))} type="number" min="5" className="w-full rounded-2xl border border-black/10 bg-yellow-50/80 px-4 py-3 text-sm text-slate-800 outline-none" placeholder="Penalty for failure" />
                   </div>
-                  <button type="submit" className="w-full rounded-full border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-sm font-semibold text-cyan-200 transition hover:bg-cyan-500/15">Create quest</button>
+                    <button type="submit" className="w-full rounded-full border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-200 transition hover:bg-red-500/15">Create mission</button>
                 </form>
               </div>
             </div>
@@ -426,30 +456,30 @@ function App() {
       case 'history':
         return (
           <div className="space-y-6">
-            <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-              <p className="text-[10px] uppercase tracking-[0.35em] text-cyan-400">Quest History</p>
-              <h2 className="mt-2 text-2xl font-semibold text-white">Past daily reports</h2>
-              <p className="mt-3 text-sm text-slate-400">Every reset stores a daily snapshot. Review XP gains, setbacks, and completed objectives.</p>
+            <div className="rounded-[1.6rem] border border-yellow-400/20 bg-yellow-50/90 p-6">
+              <p className="text-[10px] uppercase tracking-[0.35em] text-red-400">Mission Logs</p>
+              <h2 className="mt-2 text-2xl font-semibold text-black">Past hero reports</h2>
+              <p className="mt-3 text-sm text-slate-700">Every reset stores a daily snapshot. Review XP gains, setbacks, and completed objectives.</p>
             </div>
             <div className="space-y-4">
               {history.length ? (
                 history.map((entry) => (
-                  <div key={entry.id} className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6">
+                  <div key={entry.id} className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <p className="text-xs uppercase tracking-[0.35em] text-slate-400">{entry.date}</p>
-                        <h3 className="mt-2 text-xl font-semibold text-white">{entry.completedQuests}/{entry.totalQuests} objectives completed</h3>
+                        <p className="text-xs uppercase tracking-[0.35em] text-slate-700">{entry.date}</p>
+                        <h3 className="mt-2 text-xl font-semibold text-black">{entry.completedQuests}/{entry.totalQuests} objectives completed</h3>
                       </div>
-                      <div className="flex gap-3 text-sm text-slate-300">
-                        <span className="rounded-2xl bg-slate-900/80 px-3 py-2">XP +{entry.xpEarned}</span>
-                        <span className="rounded-2xl bg-slate-900/80 px-3 py-2">Penalty -{entry.xpLost}</span>
+                      <div className="flex gap-3 text-sm text-slate-700">
+                        <span className="rounded-2xl bg-yellow-100 px-3 py-2">XP +{entry.xpEarned}</span>
+                        <span className="rounded-2xl bg-yellow-100 px-3 py-2">Penalty -{entry.xpLost}</span>
                       </div>
                     </div>
-                    <p className="mt-4 text-sm text-slate-400">{entry.note}</p>
+                    <p className="mt-4 text-sm text-slate-700">{entry.note}</p>
                   </div>
                 ))
               ) : (
-                <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6 text-slate-400">No history yet. Complete today’s quests and return tomorrow for a report.</div>
+                <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6 text-slate-700">No history yet. Complete today’s quests and return tomorrow for a report.</div>
               )}
             </div>
           </div>
@@ -457,16 +487,16 @@ function App() {
       case 'achievements':
         return (
           <div className="space-y-6">
-            <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-              <p className="text-[10px] uppercase tracking-[0.35em] text-cyan-400">Achievements</p>
-              <h2 className="mt-2 text-2xl font-semibold text-white">System accolades</h2>
-              <p className="mt-3 text-sm text-slate-400">Unlock milestones by earning XP, keeping streaks, and completing quests.</p>
+            <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
+              <p className="text-[10px] uppercase tracking-[0.35em] text-red-400">Rank Board</p>
+              <h2 className="mt-2 text-2xl font-semibold text-black">Hero ranks</h2>
+              <p className="mt-3 text-sm text-slate-700">Unlock milestones by earning XP, keeping streaks, and completing quests.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {achievementCards.map((achievement) => {
                 const Icon = achievement.icon
                 return (
-                  <div key={achievement.id} className={`rounded-3xl border p-6 ${achievement.unlocked ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' : 'border-slate-800 bg-slate-950/70 text-slate-300'}`}>
+                  <div key={achievement.id} className={`rounded-3xl border p-6 ${achievement.unlocked ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200' : 'border-black/10 bg-yellow-50/80 text-slate-700'}`}>
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold">{achievement.title}</p>
@@ -479,10 +509,10 @@ function App() {
               })}
             </div>
 
-            <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-              <p className="text-[10px] uppercase tracking-[0.35em] text-cyan-400">Streak milestones</p>
-              <h2 className="mt-2 text-2xl font-semibold text-white">Decorative power tiers</h2>
-              <p className="mt-3 text-sm text-slate-400">Reach completion streaks and unlock visual tier badges aligned to your power progression.</p>
+            <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
+              <p className="text-[10px] uppercase tracking-[0.35em] text-yellow-700">Streak milestones</p>
+              <h2 className="mt-2 text-2xl font-semibold text-black">Decorative power tiers</h2>
+              <p className="mt-3 text-sm text-slate-700">Reach completion streaks and unlock visual tier badges aligned to your power progression.</p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -490,12 +520,12 @@ function App() {
                 const Icon = milestone.icon
                 const unlocked = profile.streak >= milestone.threshold
                 return (
-                  <div key={milestone.id} className={`rounded-3xl border p-5 shadow-[0_0_25px_rgba(56,189,248,0.12)] transition ${unlocked ? 'border-cyan-400/30 bg-slate-900/80 text-cyan-100' : 'border-slate-800 bg-slate-950/70 text-slate-400'}`}>
-                    <div className={`mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br ${milestone.gradient} text-white shadow-[0_0_30px_rgba(14,165,233,0.25)]`}>
+                  <div key={milestone.id} className={`rounded-3xl border p-5 shadow-[0_0_25px_rgba(0,0,0,0.04)] transition ${unlocked ? 'border-yellow-400/30 bg-yellow-50/80 text-yellow-700' : 'border-black/10 bg-yellow-50/80 text-slate-700'}`}>
+                    <div className={`mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-linear-to-br ${milestone.gradient} text-white shadow-[0_0_18px_rgba(0,0,0,0.06)]`}>
                       <Icon size={28} />
                     </div>
                     <p className="text-sm uppercase tracking-[0.35em] text-slate-400">{milestone.subtitle}</p>
-                    <p className="mt-3 text-lg font-semibold text-white">{milestone.title}</p>
+                    <p className="mt-3 text-lg font-semibold text-black">{milestone.title}</p>
                     <div className="mt-4 flex items-center justify-between text-sm text-slate-300">
                       <span>{milestone.threshold}d</span>
                       <span className={`${unlocked ? 'text-emerald-300' : 'text-slate-500'}`}>{unlocked ? 'Unlocked' : 'Locked'}</span>
@@ -509,36 +539,36 @@ function App() {
       case 'stats':
         return (
           <div className="space-y-6">
-            <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-              <p className="text-[10px] uppercase tracking-[0.35em] text-cyan-400">Player Stats</p>
-              <h2 className="mt-2 text-2xl font-semibold text-white">Character overview</h2>
+            <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
+              <p className="text-[10px] uppercase tracking-[0.35em] text-red-400">Hero Stats</p>
+              <h2 className="mt-2 text-2xl font-semibold text-black">Power overview</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                  <p className="text-sm text-slate-400">Total XP</p>
-                  <p className="mt-3 text-3xl font-semibold text-white">{stats.totalXp}</p>
+                <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-5">
+                  <p className="text-sm text-slate-700">Total XP</p>
+                  <p className="mt-3 text-3xl font-semibold text-black">{stats.totalXp}</p>
                 </div>
-                <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                  <p className="text-sm text-slate-400">Rank</p>
-                  <p className="mt-3 text-3xl font-semibold text-white">{profile.rank}</p>
+                <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-5">
+                  <p className="text-sm text-slate-700">Rank</p>
+                  <p className="mt-3 text-3xl font-semibold text-black">{profile.rank}</p>
                 </div>
-                <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-5">
-                  <p className="text-sm text-slate-400">Best Quest Streak</p>
-                  <p className="mt-3 text-3xl font-semibold text-white">{stats.bestQuestStreak} days</p>
+                <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-5">
+                  <p className="text-sm text-slate-700">Best Quest Streak</p>
+                  <p className="mt-3 text-3xl font-semibold text-black">{stats.bestQuestStreak} days</p>
                 </div>
               </div>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-                <p className="text-sm uppercase tracking-[0.35em] text-cyan-400">XP progress</p>
-                <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-800">
-                  <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-500 to-fuchsia-500" style={{ width: `${Math.min(100, (stats.xpIntoLevel / 250) * 100)}%` }} />
+              <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
+                <p className="text-sm uppercase tracking-[0.35em] text-yellow-700">XP progress</p>
+                <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full rounded-full bg-linear-to-r from-yellow-400 via-orange-400 to-red-500" style={{ width: `${Math.min(100, (stats.xpIntoLevel / 250) * 100)}%` }} />
                 </div>
-                <p className="mt-3 text-sm text-slate-400">{stats.xpIntoLevel}/{250} XP towards the next level.</p>
+                <p className="mt-3 text-sm text-slate-700">{stats.xpIntoLevel}/{250} XP towards the next level.</p>
               </div>
-              <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-                <p className="text-sm uppercase tracking-[0.35em] text-cyan-400">Quest output</p>
-                <div className="mt-4 text-3xl font-semibold text-white">{profile.totalCompleted}</div>
-                <p className="mt-2 text-sm text-slate-400">Total quests completed across your journey.</p>
+              <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
+                <p className="text-sm uppercase tracking-[0.35em] text-yellow-700">Quest output</p>
+                <div className="mt-4 text-3xl font-semibold text-black">{profile.totalCompleted}</div>
+                <p className="mt-2 text-sm text-slate-700">Total quests completed across your journey.</p>
               </div>
             </div>
           </div>
@@ -546,40 +576,40 @@ function App() {
       case 'settings':
         return (
           <div className="space-y-6">
-            <div className="rounded-[1.6rem] border border-cyan-400/20 bg-slate-900/70 p-6">
-              <div className="flex items-center gap-3 text-cyan-300">
+            <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
+              <div className="flex items-center gap-3 text-yellow-700">
                 <UserCog size={18} />
                 <p className="text-[10px] uppercase tracking-[0.35em]">Settings</p>
               </div>
-              <h2 className="mt-2 text-2xl font-semibold text-white">System preferences</h2>
-              <p className="mt-3 text-sm text-slate-400">Update your profile or reset the system when you want a fresh start.</p>
+              <h2 className="mt-2 text-2xl font-semibold text-black">System preferences</h2>
+              <p className="mt-3 text-sm text-slate-700">Update your profile or reset the system when you want a fresh start.</p>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6">
-                <label className="text-sm text-slate-400">Player name</label>
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <label className="text-sm text-slate-700">Hero name</label>
                 <div className="mt-3 flex gap-3">
                   <input
                     value={nameDraft}
                     onChange={(event) => setNameDraft(event.target.value)}
-                    className="w-full rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-100 outline-none"
+                    className="w-full rounded-2xl border border-black/10 bg-yellow-50/80 px-4 py-3 text-sm text-slate-800 outline-none"
                   />
-                  <button type="button" onClick={handleNameSave} className="rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-4 py-3 text-sm text-cyan-200">Save</button>
+                  <button type="button" onClick={handleNameSave} className="rounded-2xl border border-black/10 bg-yellow-400/10 px-4 py-3 text-sm text-black">Save</button>
                 </div>
               </div>
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6">
-                <label className="text-sm text-slate-400">Profile avatar</label>
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <label className="text-sm text-slate-700">Hero portrait</label>
                 <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                  <div className="h-20 w-20 overflow-hidden rounded-full border border-cyan-400/20 bg-slate-900">
+                  <div className="h-20 w-20 overflow-hidden rounded-full border border-black/10 bg-yellow-100">
                     {profile.picture ? (
                       <img src={profile.picture} alt="Selected profile" className="h-full w-full object-cover" />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-slate-800 text-xs uppercase tracking-[0.35em] text-slate-400">None</div>
+                      <div className="flex h-full w-full items-center justify-center bg-yellow-100 text-xs uppercase tracking-[0.35em] text-slate-700">None</div>
                     )}
                   </div>
                   <select
                     value={profile.picture}
                     onChange={(event) => handlePictureChange(event.target.value)}
-                    className="w-full rounded-2xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm text-slate-100 outline-none"
+                    className="w-full rounded-2xl border border-black/10 bg-yellow-50/80 px-4 py-3 text-sm text-slate-800 outline-none"
                   >
                     {profilePics.map((pic) => (
                       <option key={pic.name} value={pic.url}>
@@ -590,9 +620,9 @@ function App() {
                 </div>
                 <p className="mt-3 text-sm text-slate-400">Choose a profile picture from the Profile_pic folder to display on the home page.</p>
               </div>
-              <div className="rounded-3xl border border-slate-800 bg-slate-950/70 p-6">
-                <p className="text-sm text-slate-400">Danger zone</p>
-                <button type="button" onClick={handleResetData} className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 transition hover:bg-rose-500/15">
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <p className="text-sm text-red-500">Danger zone</p>
+                <button type="button" onClick={handleResetData} className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 transition hover:bg-red-500/15">
                   <Trash2 size={16} />
                   Reset all data
                 </button>
@@ -606,7 +636,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.18),_transparent_30%),linear-gradient(135deg,_#020617_0%,_#030712_45%,_#020617_100%)] text-slate-200">
+    <div className="min-h-screen w-full saitama-bg saitama-text">
       <div className="flex min-h-screen w-full flex-col md:flex-row">
         <Sidebar
           activeView={activeView}
@@ -619,21 +649,21 @@ function App() {
         />
 
         <main className="flex-1 px-4 pb-12 md:px-10 md:pb-12 md:ml-72">
-          <div className="rounded-[2rem] border border-cyan-400/20 bg-slate-950/70 p-4 shadow-[0_0_80px_rgba(34,211,238,0.08)] backdrop-blur-xl md:p-8">
+          <div className="rounded-4xl border border-black/10 bg-yellow-50/90 p-4 shadow-[0_0_40px_rgba(0,0,0,0.06)] backdrop-blur-xl md:p-8">
             {activeView === 'dashboard' && (
               <>
-                <header className="rounded-[1.6rem] border border-cyan-400/20 bg-gradient-to-br from-slate-900/80 to-slate-950/90 p-8 md:p-10">
+                <header className="rounded-[1.6rem] border border-black/10 bg-yellow-100 p-8 md:p-10">
                   <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
                     <div className="max-w-4xl">
-                      <p className="text-[10px] uppercase tracking-[0.45em] text-cyan-400">System Online</p>
-                      <h1 className={`text-4xl font-semibold text-white md:text-6xl ${booted ? 'opacity-100' : 'opacity-0'}`}>
-                        Welcome back, {profile.name}.
+                      <p className="text-[10px] uppercase tracking-[0.45em] text-amber-300">Hero Association</p>
+                      <h1 className={`text-4xl font-semibold text-black md:text-6xl ${booted ? 'opacity-100' : 'opacity-0'}`}>
+                        Stand tall, {profile.name}.
                       </h1>
-                      <p className="mt-4 text-base text-slate-400 md:text-lg">
-                        Your daily quests are active. Keep your streaks steady and your XP rising.
+                      <p className="mt-4 text-base text-slate-700 md:text-lg">
+                        Your hero missions are ready. Keep your patrol streak strong and your rank rising.
                       </p>
                     </div>
-                    <div className="rounded-3xl border border-fuchsia-500/20 bg-fuchsia-500/10 px-6 py-4 text-sm text-fuchsia-200">
+                    <div className="rounded-3xl border border-red-500/20 bg-red-500/10 px-6 py-4 text-sm text-red-200">
                       <div className="flex items-center gap-3">
                         <Sparkles size={18} />
                         <span>Current date: {new Date().toLocaleDateString()}</span>
@@ -642,25 +672,25 @@ function App() {
                   </div>
                 </header>
 
-                <div className="mt-6 overflow-hidden rounded-[2rem] border border-cyan-400/20 bg-slate-900/70 p-5 shadow-[0_0_60px_rgba(14,165,233,0.16)]">
-                  <div className="relative flex flex-col gap-6 overflow-hidden rounded-[1.8rem] bg-slate-950/90 p-6 md:flex-row md:items-center md:justify-between">
+                <div className="mt-6 overflow-hidden rounded-4xl border border-black/10 bg-yellow-50/90 p-5 shadow-[0_0_30px_rgba(0,0,0,0.06)]">
+                  <div className="relative flex flex-col gap-6 overflow-hidden rounded-[1.8rem] bg-yellow-50/90 p-6 md:flex-row md:items-center md:justify-between">
                     <div className="relative z-10 max-w-2xl">
-                      <p className="text-[10px] uppercase tracking-[0.45em] text-cyan-400">Main Character</p>
-                      <h2 className="mt-3 text-3xl font-semibold text-white md:text-4xl">Arcane Slayer</h2>
-                      <p className="mt-4 max-w-xl text-sm text-slate-400">
-                        The system’s chosen protagonist emerges in the mist—ready to conquer daily quests and ascend through hidden power tiers.
+                      <p className="text-[10px] uppercase tracking-[0.45em] text-yellow-300">Hero Profile</p>
+                      <h2 className="mt-3 text-3xl font-semibold text-black md:text-4xl">One Punch Mode</h2>
+                      <p className="mt-4 max-w-xl text-sm text-slate-300">
+                        The strongest hero is on patrol—ready to end threats faster than a single punch.
                       </p>
                       <div className="mt-6 flex flex-wrap gap-3">
-                        <span className="rounded-full border border-cyan-400/20 bg-cyan-500/10 px-4 py-2 text-xs uppercase tracking-[0.35em] text-cyan-200">Quest-ready</span>
-                        <span className="rounded-full border border-fuchsia-500/20 bg-fuchsia-500/10 px-4 py-2 text-xs uppercase tracking-[0.35em] text-fuchsia-200">System bonded</span>
+                        <span className="rounded-full border border-yellow-400/20 bg-yellow-400/10 px-4 py-2 text-xs uppercase tracking-[0.35em] text-yellow-200">Patrol ready</span>
+                        <span className="rounded-full border border-red-400/20 bg-red-400/10 px-4 py-2 text-xs uppercase tracking-[0.35em] text-red-200">Threat locked</span>
                       </div>
                     </div>
-                    <div className="relative h-72 w-full overflow-hidden rounded-[1.6rem] border border-cyan-400/20 bg-gradient-to-br from-slate-950/80 to-slate-900/100 p-4 shadow-[0_0_45px_rgba(56,189,248,0.16)] md:h-80 md:w-[420px]">
-                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.18),transparent_25%),radial-gradient(circle_at_bottom_right,rgba(168,85,247,0.16),transparent_30%)]" />
+                    <div className="relative h-72 w-full overflow-hidden rounded-[1.6rem] border border-black/10 bg-yellow-100 p-4 shadow-[0_0_45px_rgba(0,0,0,0.06)] md:h-80 md:w-105">
+                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(0,0,0,0.02),transparent_25%),radial-gradient(circle_at_bottom_right,rgba(0,0,0,0.02),transparent_30%)]" />
                       {profile.picture ? (
                         <img src={profile.picture} alt="Selected profile" className="relative h-full w-full rounded-[1.6rem] object-cover" />
                       ) : (
-                        <div className="relative flex h-full w-full items-center justify-center rounded-[1.6rem] bg-slate-900 text-sm text-slate-400">
+                        <div className="relative flex h-full w-full items-center justify-center rounded-[1.6rem] bg-yellow-100 text-sm text-slate-700">
                           No profile image selected
                         </div>
                       )}
