@@ -171,6 +171,65 @@ function App() {
     return () => window.clearTimeout(timer)
   }, [])
 
+
+//Thunder
+
+function createBolt(){
+
+    const bolt = document.getElementById("bolt");
+    if (!bolt) return;
+
+    const startX = 20 + Math.random() * 60;
+
+    let d = `M${startX} 0 `;
+    let x = startX;
+
+    for(let y=0;y<=100;y+=5){
+
+        x+=(Math.random()-0.5)*18;
+
+        d+=`L ${x} ${y} `;
+    }
+
+    bolt.setAttribute("d",d);
+
+    bolt.animate(
+        [
+            {opacity:0},
+            {opacity:1},
+            {opacity:0.8},
+            {opacity:0}
+        ],
+        {
+            duration:150
+        }
+    );
+}
+
+function storm(){
+
+    createBolt();
+
+    setTimeout(createBolt,120);
+    setTimeout(createBolt,280);
+
+}
+
+
+
+
+useEffect(() => {
+
+    if(activeView==="dashboard"){
+
+        storm();
+
+    }
+
+},[activeView]);
+
+//Thunder end
+
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10)
     if (profile.lastActiveDate !== today) {

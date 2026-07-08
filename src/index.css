@@ -68,3 +68,31 @@ select {
 .saitama-text h2 {
   color: #0b0b0b !important;
 }
+
+
+
+/* =========================
+   Thunder / Lightning Effect
+========================= */
+
+#lightning{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:99999;  
+}
+
+#bolt{
+    fill:none;
+    stroke:#fedb28;
+    stroke-width:1.5;
+    stroke-linecap:round;
+
+    filter:
+    drop-shadow(0 0 8px #9be7ff)
+    drop-shadow(0 0 20px #42a5f5);
+
+    opacity:0;
+}
