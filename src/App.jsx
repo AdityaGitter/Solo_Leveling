@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getColorSync } from 'colorthief'
 import { Activity, ArrowRight, Award, CheckCircle2, Crown, Flame, PlusCircle, Shield, Sparkles, Star, Sword, Trash2, UserCog } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { QuestCard } from './components/QuestCard'
@@ -18,6 +19,16 @@ const profilePics = Object.entries(
     url,
   }))
   .sort((a, b) => a.name.localeCompare(b.name))
+
+const DEFAULT_THEME = {
+  primary: '#facc15',
+  primaryRgb: '250 204 21',
+  primarySoft: '#fef3c7',
+  primarySoftRgb: '254 243 199',
+  primaryStrong: '#ca8a04',
+  primaryStrongRgb: '202 138 4',
+  contrast: '#0f172a',
+}
 
 const STORAGE_KEY = 'one-punch-man-save-v1'
 
@@ -94,10 +105,55 @@ function rankForLevel(level) {
   return 'C-Class'
 }
 
+function rgbToHex([red, green, blue]) {
+  return `#${[red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('')}`
+}
+
+function hexToRgb(hex) {
+  const normalized = hex.replace('#', '')
+  const expanded = normalized.length === 3
+    ? normalized.split('').map((value) => value + value).join('')
+    : normalized
+
+  return [0, 2, 4].map((start) => Number.parseInt(expanded.slice(start, start + 2), 16))
+}
+
+function rgbToString([red, green, blue]) {
+  return `${red} ${green} ${blue}`
+}
+
+function mixChannel(channel, target, amount) {
+  return Math.round(channel + (target - channel) * amount)
+}
+
+function mixRgb(rgb, target, amount) {
+  return rgb.map((channel, index) => mixChannel(channel, target[index], amount))
+}
+
+function getThemeFromRgb(rgb) {
+  const primarySoft = mixRgb(rgb, [255, 255, 255], 0.72)
+  const primaryStrong = mixRgb(rgb, [15, 23, 42], 0.28)
+  const luminance = rgb.reduce((sum, channel, index) => {
+    const value = channel / 255
+    const adjusted = value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
+    return sum + adjusted * [0.2126, 0.7152, 0.0722][index]
+  }, 0)
+
+  return {
+    primary: rgbToHex(rgb),
+    primaryRgb: rgbToString(rgb),
+    primarySoft: rgbToHex(primarySoft),
+    primarySoftRgb: rgbToString(primarySoft),
+    primaryStrong: rgbToHex(primaryStrong),
+    primaryStrongRgb: rgbToString(primaryStrong),
+    contrast: luminance > 0.55 ? '#0f172a' : '#f8fafc',
+  }
+}
+
 function buildInitialState() {
   const saved = localStorage.getItem(STORAGE_KEY)
   if (!saved) {
-    return { profile: initialProfile, quests: starterQuests, history: [], activeView: 'dashboard' }
+    return { profile: initialProfile, quests: starterQuests, history: [], activeView: 'dashboard', themeMode: 'auto' }
   }
 
   try {
@@ -107,9 +163,10 @@ function buildInitialState() {
       quests: parsed.quests?.length ? parsed.quests : starterQuests,
       history: parsed.history || [],
       activeView: parsed.activeView || 'dashboard',
+      themeMode: parsed.themeMode || 'auto',
     }
   } catch {
-    return { profile: initialProfile, quests: starterQuests, history: [], activeView: 'dashboard' }
+    return { profile: initialProfile, quests: starterQuests, history: [], activeView: 'dashboard', themeMode: 'auto' }
   }
 }
 
@@ -119,15 +176,53 @@ function App() {
   const [quests, setQuests] = useState(initialState.quests)
   const [history, setHistory] = useState(initialState.history)
   const [activeView, setActiveView] = useState(initialState.activeView)
+  const [themeMode, setThemeMode] = useState(initialState.themeMode)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [booted, setBooted] = useState(false)
   const [draft, setDraft] = useState({ title: '', description: '', difficulty: 'Medium', xp: 60, penalty: 10, target: 1 })
   const [nameDraft, setNameDraft] = useState(profile.name)
+  const [theme, setTheme] = useState(DEFAULT_THEME)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setBooted(true), 900)
     return () => window.clearTimeout(timer)
   }, [])
+
+  useEffect(() => {
+    if (themeMode === 'default' || !profile.picture) {
+      setTheme(DEFAULT_THEME)
+      return undefined
+    }
+
+    let cancelled = false
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.onload = () => {
+      if (cancelled) return
+
+      try {
+        const dominantColor = getColorSync(image)
+        if (!dominantColor) {
+          setTheme(DEFAULT_THEME)
+          return
+        }
+
+        setTheme(getThemeFromRgb(hexToRgb(dominantColor.hex())))
+      } catch {
+        setTheme(DEFAULT_THEME)
+      }
+    }
+    image.onerror = () => {
+      if (!cancelled) {
+        setTheme(DEFAULT_THEME)
+      }
+    }
+    image.src = profile.picture
+
+    return () => {
+      cancelled = true
+    }
+  }, [profile.picture, themeMode])
 
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10)
@@ -186,9 +281,9 @@ function App() {
   }, [profile, profile.level, profile.totalCompleted, profile.streak])
 
   useEffect(() => {
-    const payload = { profile, quests, history, activeView }
+    const payload = { profile, quests, history, activeView, themeMode }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
-  }, [profile, quests, history, activeView])
+  }, [profile, quests, history, activeView, themeMode])
 
   const completedCount = quests.filter((quest) => quest.completed).length
   const completionRate = quests.length ? Math.round((completedCount / quests.length) * 100) : 0
@@ -273,6 +368,21 @@ function App() {
 
   const handlePictureChange = (picture) => {
     setProfile((current) => ({ ...current, picture }))
+    setThemeMode('auto')
+  }
+
+  const handleResetTheme = () => {
+    setThemeMode('default')
+  }
+
+  const themeStyle = {
+    '--theme-primary': theme.primary,
+    '--theme-primary-rgb': theme.primaryRgb,
+    '--theme-primary-soft': theme.primarySoft,
+    '--theme-primary-soft-rgb': theme.primarySoftRgb,
+    '--theme-primary-strong': theme.primaryStrong,
+    '--theme-primary-strong-rgb': theme.primaryStrongRgb,
+    '--theme-contrast': theme.contrast,
   }
 
   const handleResetData = () => {
@@ -319,7 +429,13 @@ function App() {
                   <div className="rounded-full border border-yellow-400/25 bg-yellow-400/10 px-3 py-1 text-sm text-yellow-200">{completedCount}/{quests.length}</div>
                 </div>
                 <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-200">
-                  <div className="h-full rounded-full bg-linear-to-r from-yellow-400 via-orange-400 to-red-500" style={{ width: `${completionRate}%` }} />
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${completionRate}%`,
+                      background: 'linear-gradient(90deg, rgb(var(--theme-primary-rgb)) 0%, rgb(var(--theme-primary-soft-rgb)) 55%, rgb(var(--theme-primary-strong-rgb)) 100%)',
+                    }}
+                  />
                 </div>
                 <p className="mt-3 text-sm text-slate-700">Clear your hero missions to gain XP and stay undefeated.</p>
               </div>
@@ -519,7 +635,13 @@ function App() {
               <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
                 <p className="text-sm uppercase tracking-[0.35em] text-yellow-700">XP progress</p>
                 <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-200">
-                  <div className="h-full rounded-full bg-linear-to-r from-yellow-400 via-orange-400 to-red-500" style={{ width: `${Math.min(100, (stats.xpIntoLevel / 250) * 100)}%` }} />
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.min(100, (stats.xpIntoLevel / 250) * 100)}%`,
+                      background: 'linear-gradient(90deg, rgb(var(--theme-primary-rgb)) 0%, rgb(var(--theme-primary-soft-rgb)) 55%, rgb(var(--theme-primary-strong-rgb)) 100%)',
+                    }}
+                  />
                 </div>
                 <p className="mt-3 text-sm text-slate-700">{stats.xpIntoLevel}/{250} XP towards the next level.</p>
               </div>
@@ -585,6 +707,15 @@ function App() {
                   Reset all data
                 </button>
               </div>
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <p className="text-sm text-slate-700">Theme controls</p>
+                <p className="mt-2 text-sm text-slate-700">
+                  Current mode: <span className="font-semibold text-black">{themeMode === 'default' ? 'Default' : 'Auto from profile picture'}</span>
+                </p>
+                <button type="button" onClick={handleResetTheme} className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-black/10 bg-yellow-400/10 px-4 py-3 text-sm text-black transition hover:bg-yellow-400/15">
+                  Reset theme only
+                </button>
+              </div>
             </div>
           </div>
         )
@@ -594,7 +725,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen w-full saitama-bg saitama-text">
+    <div className="theme-shell min-h-screen w-full saitama-bg saitama-text" style={themeStyle}>
       <div className="flex min-h-screen w-full flex-col md:flex-row">
         <Sidebar
           activeView={activeView}

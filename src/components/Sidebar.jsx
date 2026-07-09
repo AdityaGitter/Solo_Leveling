@@ -74,7 +74,13 @@ export function Sidebar({ activeView, onNavigate, sidebarOpen, toggleSidebar, cl
               <p className="text-sm text-slate-700">XP {stats.totalXp} / {stats.level * 250}</p>
             </div>
             <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-200">
-                <div className="h-full rounded-full bg-linear-to-r from-yellow-400 via-orange-400 to-red-500" style={{ width: `${Math.min(100, (stats.totalXp % 250) / 250 * 100)}%` }} />
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.min(100, (stats.totalXp % 250) / 250 * 100)}%`,
+                    background: 'linear-gradient(90deg, rgb(var(--theme-primary-rgb)) 0%, rgb(var(--theme-primary-soft-rgb)) 55%, rgb(var(--theme-primary-strong-rgb)) 100%)',
+                  }}
+                />
             </div>
           </div>
         </div>

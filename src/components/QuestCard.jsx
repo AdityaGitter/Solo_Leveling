@@ -42,8 +42,11 @@ export function QuestCard({ quest, onToggle, onDelete }) {
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-slate-200">
             <div
-              className="h-full rounded-full bg-linear-to-r from-yellow-400 via-orange-400 to-red-500 transition-all"
-              style={{ width: `${progressValue}%` }}
+              className="h-full rounded-full transition-all"
+              style={{
+                width: `${progressValue}%`,
+                background: 'linear-gradient(90deg, rgb(var(--theme-primary-rgb)) 0%, rgb(var(--theme-primary-soft-rgb)) 55%, rgb(var(--theme-primary-strong-rgb)) 100%)',
+              }}
             />
           </div>
         </div>
