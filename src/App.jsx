@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { getColorSync } from 'colorthief'
+
 import { Activity, ArrowRight, Award, CheckCircle2, Crown, Flame, PlusCircle, Shield, Sparkles, Star, Sword, Trash2, UserCog } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { QuestCard } from './components/QuestCard'
@@ -105,9 +105,7 @@ function rankForLevel(level) {
   return 'C-Class'
 }
 
-function rgbToHex([red, green, blue]) {
-  return `#${[red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('')}`
-}
+
 
 function hexToRgb(hex) {
   const normalized = hex.replace('#', '')
@@ -118,36 +116,110 @@ function hexToRgb(hex) {
   return [0, 2, 4].map((start) => Number.parseInt(expanded.slice(start, start + 2), 16))
 }
 
-function rgbToString([red, green, blue]) {
-  return `${red} ${green} ${blue}`
+function rgbToHex([r, g, b]) {
+  return "#" + [r, g, b]
+    .map(v => v.toString(16).padStart(2, "0"))
+    .join("");
 }
 
-function mixChannel(channel, target, amount) {
-  return Math.round(channel + (target - channel) * amount)
+function rgbToString([r, g, b]) {
+  return `${r} ${g} ${b}`;
 }
 
-function mixRgb(rgb, target, amount) {
-  return rgb.map((channel, index) => mixChannel(channel, target[index], amount))
+function getThemeColor(image) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const size = 180;
+
+  canvas.width = size;
+  canvas.height = size;
+
+  ctx.drawImage(image, 0, 0, size, size);
+
+  const { data } = ctx.getImageData(0, 0, size, size);
+
+  const buckets = new Map();
+
+  for (let i = 0; i < data.length; i += 12) {
+
+    let r = data[i];
+    let g = data[i + 1];
+    let b = data[i + 2];
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+
+    if (brightness < 70) continue;
+    if (brightness > 235) continue;
+
+    const saturation = max === 0 ? 0 : (max - min) / max;
+
+    if (saturation < 0.22) continue;
+
+    r = Math.round(r / 8) * 8;
+    g = Math.round(g / 8) * 8;
+    b = Math.round(b / 8) * 8;
+
+    const key = `${r},${g},${b}`;
+
+    const score =
+    Math.pow(saturation, 1.8) *
+    Math.pow(brightness / 255, 1.2);
+
+    buckets.set(key, (buckets.get(key) || 0) + score);
+  }
+
+  let best = [90, 170, 255];
+  let bestScore = -1;
+
+  for (const [key, score] of buckets) {
+    if (score > bestScore) {
+      bestScore = score;
+      best = key.split(",").map(Number);
+    }
+  }
+
+  // brighten slightly
+  best = best.map(v => Math.min(255, Math.round(v * 1.15)));
+
+  return best;
+}
+
+
+
+function brighten(rgb, amount) {
+  return rgb.map(c =>
+    Math.min(255, Math.round(c + (255 - c) * amount))
+  );
+}
+
+function darken(rgb, amount) {
+  return rgb.map(c =>
+    Math.max(0, Math.round(c * (1 - amount)))
+  );
 }
 
 function getThemeFromRgb(rgb) {
-  const primarySoft = mixRgb(rgb, [255, 255, 255], 0.72)
-  const primaryStrong = mixRgb(rgb, [15, 23, 42], 0.28)
-  const luminance = rgb.reduce((sum, channel, index) => {
-    const value = channel / 255
-    const adjusted = value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-    return sum + adjusted * [0.2126, 0.7152, 0.0722][index]
-  }, 0)
+
+  const primary = brighten(rgb, 0.15);
+const soft = brighten(primary, 0.85);
+const strong = darken(primary, 0.12);
 
   return {
-    primary: rgbToHex(rgb),
-    primaryRgb: rgbToString(rgb),
-    primarySoft: rgbToHex(primarySoft),
-    primarySoftRgb: rgbToString(primarySoft),
-    primaryStrong: rgbToHex(primaryStrong),
-    primaryStrongRgb: rgbToString(primaryStrong),
-    contrast: luminance > 0.55 ? '#0f172a' : '#f8fafc',
-  }
+    primary: rgbToHex(primary),
+    primaryRgb: rgbToString(primary),
+
+    primarySoft: rgbToHex(soft),
+    primarySoftRgb: rgbToString(soft),
+
+    primaryStrong: rgbToHex(strong),
+    primaryStrongRgb: rgbToString(strong),
+
+    contrast: "#111827",
+  };
 }
 
 function buildInitialState() {
@@ -197,21 +269,25 @@ function App() {
     let cancelled = false
     const image = new Image()
     image.crossOrigin = 'anonymous'
+    
     image.onload = () => {
-      if (cancelled) return
 
-      try {
-        const dominantColor = getColorSync(image)
-        if (!dominantColor) {
-          setTheme(DEFAULT_THEME)
-          return
-        }
+    if (cancelled) return;
 
-        setTheme(getThemeFromRgb(hexToRgb(dominantColor.hex())))
-      } catch {
-        setTheme(DEFAULT_THEME)
-      }
+    try {
+
+        const rgb = getThemeColor(image);
+
+        setTheme(getThemeFromRgb(rgb));
+
+    } catch {
+
+        setTheme(DEFAULT_THEME);
+
     }
+
+};
+
     image.onerror = () => {
       if (!cancelled) {
         setTheme(DEFAULT_THEME)
