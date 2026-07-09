@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+
 import { Activity, ArrowRight, Award, CheckCircle2, Crown, Flame, PlusCircle, Shield, Sparkles, Star, Sword, Trash2, UserCog } from 'lucide-react'
 import { Sidebar } from './components/Sidebar'
 import { QuestCard } from './components/QuestCard'
@@ -18,6 +19,16 @@ const profilePics = Object.entries(
     url,
   }))
   .sort((a, b) => a.name.localeCompare(b.name))
+
+const DEFAULT_THEME = {
+  primary: '#facc15',
+  primaryRgb: '250 204 21',
+  primarySoft: '#fef3c7',
+  primarySoftRgb: '254 243 199',
+  primaryStrong: '#ca8a04',
+  primaryStrongRgb: '202 138 4',
+  contrast: '#0f172a',
+}
 
 const STORAGE_KEY = 'one-punch-man-save-v1'
 
@@ -94,10 +105,127 @@ function rankForLevel(level) {
   return 'C-Class'
 }
 
+
+
+function hexToRgb(hex) {
+  const normalized = hex.replace('#', '')
+  const expanded = normalized.length === 3
+    ? normalized.split('').map((value) => value + value).join('')
+    : normalized
+
+  return [0, 2, 4].map((start) => Number.parseInt(expanded.slice(start, start + 2), 16))
+}
+
+function rgbToHex([r, g, b]) {
+  return "#" + [r, g, b]
+    .map(v => v.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function rgbToString([r, g, b]) {
+  return `${r} ${g} ${b}`;
+}
+
+function getThemeColor(image) {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+
+  const size = 180;
+
+  canvas.width = size;
+  canvas.height = size;
+
+  ctx.drawImage(image, 0, 0, size, size);
+
+  const { data } = ctx.getImageData(0, 0, size, size);
+
+  const buckets = new Map();
+
+  for (let i = 0; i < data.length; i += 12) {
+
+    let r = data[i];
+    let g = data[i + 1];
+    let b = data[i + 2];
+
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+
+    const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+
+    if (brightness < 70) continue;
+    if (brightness > 235) continue;
+
+    const saturation = max === 0 ? 0 : (max - min) / max;
+
+    if (saturation < 0.22) continue;
+
+    r = Math.round(r / 8) * 8;
+    g = Math.round(g / 8) * 8;
+    b = Math.round(b / 8) * 8;
+
+    const key = `${r},${g},${b}`;
+
+    const score =
+    Math.pow(saturation, 1.8) *
+    Math.pow(brightness / 255, 1.2);
+
+    buckets.set(key, (buckets.get(key) || 0) + score);
+  }
+
+  let best = [90, 170, 255];
+  let bestScore = -1;
+
+  for (const [key, score] of buckets) {
+    if (score > bestScore) {
+      bestScore = score;
+      best = key.split(",").map(Number);
+    }
+  }
+
+  // brighten slightly
+  best = best.map(v => Math.min(255, Math.round(v * 1.15)));
+
+  return best;
+}
+
+
+
+function brighten(rgb, amount) {
+  return rgb.map(c =>
+    Math.min(255, Math.round(c + (255 - c) * amount))
+  );
+}
+
+function darken(rgb, amount) {
+  return rgb.map(c =>
+    Math.max(0, Math.round(c * (1 - amount)))
+  );
+}
+
+function getThemeFromRgb(rgb) {
+
+  const primary = brighten(rgb, 0.15);
+const soft = brighten(primary, 0.85);
+const strong = darken(primary, 0.12);
+
+  return {
+    primary: rgbToHex(primary),
+    primaryRgb: rgbToString(primary),
+
+    primarySoft: rgbToHex(soft),
+    primarySoftRgb: rgbToString(soft),
+
+    primaryStrong: rgbToHex(strong),
+    primaryStrongRgb: rgbToString(strong),
+
+    contrast: "#111827",
+  };
+}
+
 function buildInitialState() {
   const saved = localStorage.getItem(STORAGE_KEY)
   if (!saved) {
-    return { profile: initialProfile, quests: starterQuests, history: [], activeView: 'dashboard' }
+    return { profile: initialProfile, quests: starterQuests, history: [], activeView: 'dashboard', themeMode: 'auto' }
   }
 
   try {
@@ -107,9 +235,10 @@ function buildInitialState() {
       quests: parsed.quests?.length ? parsed.quests : starterQuests,
       history: parsed.history || [],
       activeView: parsed.activeView || 'dashboard',
+      themeMode: parsed.themeMode || 'auto',
     }
   } catch {
-    return { profile: initialProfile, quests: starterQuests, history: [], activeView: 'dashboard' }
+    return { profile: initialProfile, quests: starterQuests, history: [], activeView: 'dashboard', themeMode: 'auto' }
   }
 }
 
@@ -119,15 +248,57 @@ function App() {
   const [quests, setQuests] = useState(initialState.quests)
   const [history, setHistory] = useState(initialState.history)
   const [activeView, setActiveView] = useState(initialState.activeView)
+  const [themeMode, setThemeMode] = useState(initialState.themeMode)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [booted, setBooted] = useState(false)
   const [draft, setDraft] = useState({ title: '', description: '', difficulty: 'Medium', xp: 60, penalty: 10, target: 1 })
   const [nameDraft, setNameDraft] = useState(profile.name)
+  const [theme, setTheme] = useState(DEFAULT_THEME)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setBooted(true), 900)
     return () => window.clearTimeout(timer)
   }, [])
+
+  useEffect(() => {
+    if (themeMode === 'default' || !profile.picture) {
+      setTheme(DEFAULT_THEME)
+      return undefined
+    }
+
+    let cancelled = false
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    
+    image.onload = () => {
+
+    if (cancelled) return;
+
+    try {
+
+        const rgb = getThemeColor(image);
+
+        setTheme(getThemeFromRgb(rgb));
+
+    } catch {
+
+        setTheme(DEFAULT_THEME);
+
+    }
+
+};
+
+    image.onerror = () => {
+      if (!cancelled) {
+        setTheme(DEFAULT_THEME)
+      }
+    }
+    image.src = profile.picture
+
+    return () => {
+      cancelled = true
+    }
+  }, [profile.picture, themeMode])
 
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10)
@@ -186,9 +357,9 @@ function App() {
   }, [profile, profile.level, profile.totalCompleted, profile.streak])
 
   useEffect(() => {
-    const payload = { profile, quests, history, activeView }
+    const payload = { profile, quests, history, activeView, themeMode }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
-  }, [profile, quests, history, activeView])
+  }, [profile, quests, history, activeView, themeMode])
 
   const completedCount = quests.filter((quest) => quest.completed).length
   const completionRate = quests.length ? Math.round((completedCount / quests.length) * 100) : 0
@@ -273,6 +444,21 @@ function App() {
 
   const handlePictureChange = (picture) => {
     setProfile((current) => ({ ...current, picture }))
+    setThemeMode('auto')
+  }
+
+  const handleResetTheme = () => {
+    setThemeMode('default')
+  }
+
+  const themeStyle = {
+    '--theme-primary': theme.primary,
+    '--theme-primary-rgb': theme.primaryRgb,
+    '--theme-primary-soft': theme.primarySoft,
+    '--theme-primary-soft-rgb': theme.primarySoftRgb,
+    '--theme-primary-strong': theme.primaryStrong,
+    '--theme-primary-strong-rgb': theme.primaryStrongRgb,
+    '--theme-contrast': theme.contrast,
   }
 
   const handleResetData = () => {
@@ -319,7 +505,13 @@ function App() {
                   <div className="rounded-full border border-yellow-400/25 bg-yellow-400/10 px-3 py-1 text-sm text-yellow-200">{completedCount}/{quests.length}</div>
                 </div>
                 <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-200">
-                  <div className="h-full rounded-full bg-linear-to-r from-yellow-400 via-orange-400 to-red-500" style={{ width: `${completionRate}%` }} />
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${completionRate}%`,
+                      background: 'linear-gradient(90deg, rgb(var(--theme-primary-rgb)) 0%, rgb(var(--theme-primary-soft-rgb)) 55%, rgb(var(--theme-primary-strong-rgb)) 100%)',
+                    }}
+                  />
                 </div>
                 <p className="mt-3 text-sm text-slate-700">Clear your hero missions to gain XP and stay undefeated.</p>
               </div>
@@ -519,7 +711,13 @@ function App() {
               <div className="rounded-[1.6rem] border border-black/10 bg-yellow-50/90 p-6">
                 <p className="text-sm uppercase tracking-[0.35em] text-yellow-700">XP progress</p>
                 <div className="mt-4 h-3 overflow-hidden rounded-full bg-slate-200">
-                  <div className="h-full rounded-full bg-linear-to-r from-yellow-400 via-orange-400 to-red-500" style={{ width: `${Math.min(100, (stats.xpIntoLevel / 250) * 100)}%` }} />
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${Math.min(100, (stats.xpIntoLevel / 250) * 100)}%`,
+                      background: 'linear-gradient(90deg, rgb(var(--theme-primary-rgb)) 0%, rgb(var(--theme-primary-soft-rgb)) 55%, rgb(var(--theme-primary-strong-rgb)) 100%)',
+                    }}
+                  />
                 </div>
                 <p className="mt-3 text-sm text-slate-700">{stats.xpIntoLevel}/{250} XP towards the next level.</p>
               </div>
@@ -585,6 +783,15 @@ function App() {
                   Reset all data
                 </button>
               </div>
+              <div className="rounded-3xl border border-black/10 bg-yellow-50/80 p-6">
+                <p className="text-sm text-slate-700">Theme controls</p>
+                <p className="mt-2 text-sm text-slate-700">
+                  Current mode: <span className="font-semibold text-black">{themeMode === 'default' ? 'Default' : 'Auto from profile picture'}</span>
+                </p>
+                <button type="button" onClick={handleResetTheme} className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-black/10 bg-yellow-400/10 px-4 py-3 text-sm text-black transition hover:bg-yellow-400/15">
+                  Reset theme only
+                </button>
+              </div>
             </div>
           </div>
         )
@@ -594,7 +801,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen w-full saitama-bg saitama-text">
+    <div className="theme-shell min-h-screen w-full saitama-bg saitama-text" style={themeStyle}>
       <div className="flex min-h-screen w-full flex-col md:flex-row">
         <Sidebar
           activeView={activeView}
