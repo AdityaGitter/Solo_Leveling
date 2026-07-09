@@ -4,48 +4,6 @@ import { Sidebar } from './components/Sidebar'
 import { QuestCard } from './components/QuestCard'
 
 const starterQuests = [
-  {
-    id: crypto.randomUUID(),
-    title: '100 push-ups, sit-ups, squats',
-    description: 'Train like a hero who never misses a day.',
-    difficulty: 'Hard',
-    xp: 120,
-    penalty: 25,
-    target: 1,
-    progress: 0,
-    completed: false,
-    createdAt: new Date().toISOString(),
-    currentStreak: 0,
-    bestStreak: 0,
-  },
-  {
-    id: crypto.randomUUID(),
-    title: 'Patrol the city for 2 hours',
-    description: 'Keep the streets safe from monsters and villains.',
-    difficulty: 'Medium',
-    xp: 90,
-    penalty: 15,
-    target: 2,
-    progress: 0,
-    completed: false,
-    createdAt: new Date().toISOString(),
-    currentStreak: 0,
-    bestStreak: 0,
-  },
-  {
-    id: crypto.randomUUID(),
-    title: 'Eat meat and vegetables',
-    description: 'Refuel the body after a brutal hero workout.',
-    difficulty: 'Easy',
-    xp: 60,
-    penalty: 10,
-    target: 1,
-    progress: 0,
-    completed: false,
-    createdAt: new Date().toISOString(),
-    currentStreak: 0,
-    bestStreak: 0,
-  },
 ]
 
 const profilePics = Object.entries(
@@ -64,7 +22,7 @@ const profilePics = Object.entries(
 const STORAGE_KEY = 'one-punch-man-save-v1'
 
 const initialProfile = {
-  name: 'Saitama',
+  name: 'Hero',
   picture: '',
   xp: 250,
   level: 1,
